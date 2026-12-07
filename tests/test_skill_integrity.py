@@ -15,6 +15,7 @@ import pytest
 from conftest import (
     KNOWN_MCP_TOOLS,
     MCP_REF_PATTERN,
+    TOOL_PARAMS,
     PYTHON_BLOCK_RE,
     SKILLS_DIR,
     STALE_MCP_TOOLS,
@@ -55,12 +56,12 @@ def test_no_stale_params(skill_file):
 @pytest.mark.parametrize("skill_file", all_skill_files(), ids=lambda f: f.parent.name)
 def test_mcp_tool_references_valid(skill_file):
     """
-    Any mcp__olostep__<tool> reference in the file must match a real tool
-    registered by the olostep-mcp npm package.
+    Any tool name in backticks must match a tool on Olostep's sign-in MCP server.
     """
     content = skill_file.read_text(encoding="utf-8")
     refs = MCP_REF_PATTERN.findall(content)
-    unknown = [r for r in refs if r not in KNOWN_MCP_TOOLS]
+    fallback = set(STALE_MCP_TOOLS) if skill_file.parent.name == "olostep-setup" else set()
+    unknown = [r for r in refs if r not in KNOWN_MCP_TOOLS | TOOL_PARAMS | fallback]
     assert not unknown, (
         f"Unknown MCP tool(s) {unknown} in {skill_file.relative_to(SKILLS_DIR.parent)}\n"
         f"Known tools: {sorted(KNOWN_MCP_TOOLS)}"
@@ -69,9 +70,13 @@ def test_mcp_tool_references_valid(skill_file):
 
 @pytest.mark.parametrize("skill_file", all_skill_files(), ids=lambda f: f.parent.name)
 def test_no_removed_mcp_tools(skill_file):
-    """Skills should not advertise MCP tools removed from olostep-mcp."""
+    """Skills use the sign-in server's tool names; only setup names the API-key server's."""
+    if skill_file.parent.name == "olostep-setup":
+        pytest.skip("setup documents the API-key fallback server")
     content = skill_file.read_text(encoding="utf-8")
-    stale = [tool for tool in STALE_MCP_TOOLS if tool in content]
+    # Backticked references only: code samples may use other packages' tool names
+    # (e.g. langchain-olostep's scrape_website).
+    stale = [tool for tool in STALE_MCP_TOOLS if f"`{tool}`" in content]
     assert not stale, (
         f"Removed MCP tool(s) {stale} found in {skill_file.relative_to(SKILLS_DIR.parent)}"
     )

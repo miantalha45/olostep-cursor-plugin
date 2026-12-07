@@ -1,7 +1,7 @@
 {
   "name": "olostep",
-  "version": "1.1.0",
-  "description": "Live web search, scraping, and documentation-to-code workflows for Cursor. Use Olostep MCP to research errors, extract current docs, map sites, crawl documentation, and generate code from live sources.",
+  "version": "1.2.0",
+  "description": "Live web data and your Olostep account inside Cursor. Search the web, scrape any page into clean markdown, get answers with sources, map and crawl sites, batch-scrape lists of URLs, and turn current docs into code. Check credits and usage from the chat. Sign in with your Olostep account; no API key to paste.",
   "author": {
     "name": "Olostep",
     "email": "support@olostep.com"

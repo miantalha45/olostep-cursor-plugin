@@ -5,11 +5,11 @@ description: Scrape API documentation or library docs and use them to write work
 
 # Olostep Docs-to-Code
 
-Turn any documentation URL into working, tested code. Scrape the real docs → understand the API surface → write the integration. Never guess parameters when the actual docs are one scrape away.
+Turn any documentation URL into working code. Scrape the real docs → understand the API surface → write the integration. Never guess parameters when the actual docs are one scrape away.
 
 ## Why this matters
 
-AI models hallucinate API parameters, use deprecated methods, and miss breaking changes from new versions. This skill solves that — it scrapes the **actual, current docs** and writes code based on what's really there. The result is code that works on the first try.
+AI models hallucinate API parameters, use deprecated methods, and miss breaking changes from new versions. This skill scrapes the **actual, current docs** and writes code based on what's really there.
 
 ## When to use
 
@@ -22,9 +22,9 @@ AI models hallucinate API parameters, use deprecated methods, and miss breaking 
 
 ## Workflow
 
-1. **Scrape the docs page**: `scrape_website` with `output_format: markdown`, `wait_before_scraping: 2000`.
-2. **If docs span multiple pages**: Use `get_website_urls` or `create_map` to find sub-pages (auth, endpoints, types, errors), then scrape the relevant ones.
-3. **For entire doc sites**: Use `create_crawl` with `max_pages: 15` to ingest a full docs section.
+1. **Scrape the docs page**: `scrape_create` with `content: "inline"`, `max_chars: 20000` and `wait_before_scraping: 2000`.
+2. **If docs span multiple pages**: Use `map_create` with a `search_query` to find sub-pages (auth, endpoints, types, errors), then scrape the relevant ones.
+3. **For entire doc sites**: Use `crawl_create` with `max_pages: 15` and `include_urls` set to the docs section, then read the pages you need with `content_retrieve` (see the `olostep-crawl` skill).
 4. **Parse the API surface**: Extract endpoints, parameters (required vs optional), auth patterns, request/response shapes, error codes.
 5. **Write the code**: Use **exactly** what's in the docs — don't guess, don't hallucinate. Include:
    - Correct imports and auth setup
@@ -66,13 +66,13 @@ AI models hallucinate API parameters, use deprecated methods, and miss breaking 
 ## Chain with other skills
 
 - **map → scrape → code**: Map a docs site to find the right pages → scrape the specific reference pages → write code from them.
-- **search → scrape → code**: Don't have the docs URL? Use `/olostep-search` to find it, then scrape and code.
+- **search → scrape → code**: Don't have the docs URL? Use the `olostep-search` skill to find it, then scrape and code.
 - **crawl → code**: For full library learning, crawl the entire docs section → synthesise into working examples.
 
 ## Tips
 - **Always scrape before writing** — never assume your training data has the current API surface
 - If a user mentions a library version ("v5", "latest"), the docs have likely changed — scrape them
-- For large APIs, use `/olostep-map` first to find the exact reference pages, then scrape those specifically
+- For large APIs, use the `olostep-map` skill first to find the exact reference pages, then scrape those specifically
 - Prefer specific **reference pages** over overview/guide pages — they have the exact parameters and types
 - If auth is unclear from the endpoint docs, scrape the authentication/quickstart page separately
 - Always include error handling based on documented error codes

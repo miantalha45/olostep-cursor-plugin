@@ -5,48 +5,54 @@ description: Search the web for a specific error message or bug using Olostep. U
 
 # Olostep Debug Error
 
-Turn obscure error messages into working fixes by searching the live web and scraping the actual solutions from GitHub issues, StackOverflow, or official docs.
+Turn obscure error messages into working fixes by searching the live web and reading the actual solutions in GitHub issues, StackOverflow threads, or official docs.
 
 ## When to use
 
 - User pastes a stack trace or terminal error and asks "how do I fix this?"
-- User is facing a bug with a specific library version that the AI wasn't trained on
+- User is facing a bug with a library version the AI wasn't trained on
 - User asks if there is an open GitHub issue for a bug they found
 - User is stuck and standard debugging hasn't worked
 
 ## Workflow
 
-1. Extract the core error message, framework, and version (if applicable) from the user's context.
-2. Use `answers` with the query to search the live web for the error.
-   *Example: "How to fix [exact error message] in [Framework name] v[Version]?"*
-3. If the answer cites a specific GitHub issue or StackOverflow thread that looks promising, use `scrape_website` on that exact URL to read the full discussion and find the accepted solution or workaround.
-4. Explain the root cause of the error based on the scraped context.
-5. Provide the exact code fix or terminal commands the user needs to run to resolve the issue.
+1. Extract the core error message, framework, and version (if known) from the user's context.
+2. Call `search_create` with the exact error message plus the framework and version.
+   *Example query: "[exact error message] [framework] v[version]"*
+   Set `options.include_domains` to `["github.com", "stackoverflow.com"]` or the framework's docs domain to focus the results.
+3. Read the most promising GitHub issue, StackOverflow thread, or docs page with `scrape_create` (`content: "inline"`) to find the accepted solution or workaround.
+4. If the results don't point to a clear source, `answer_create` with the error and context gives a researched answer with sources.
+5. Explain the root cause of the error based on what you read.
+6. Give the exact code fix or terminal commands the user needs to resolve it.
 
 ## Real developer workflows
 
 **"Fix a weird build error"**
-> "I'm getting 'Next.js 14 Error: x is not defined' when running npm run build. Help me fix it."
-→ `answers` searches for the error. Finds a GitHub issue. → `scrape_website` reads the issue to find the maintainer's workaround. → Applies fix to user's code.
+> "I'm getting 'Error: x is not defined' when running npm run build on Next.js 14. Help me fix it."
+→ `search_create` finds a GitHub issue → `scrape_create` reads the issue for the maintainer's workaround → apply the fix to the user's code.
 
 **"Find out if a bug is a known issue"**
 > "My Supabase auth listener is firing twice on login. Is this a known bug?"
-→ `answers` searches the Supabase repo for the bug. Returns the status of the issue and any community workarounds.
+→ `search_create` with `include_domains: ["github.com"]` → scrape the matching issue → report its status and any community workarounds.
 
 **"Resolve peer dependency conflicts"**
 > "npm ERR! ERESOLVE unable to resolve dependency tree for React 19 and Framer Motion"
-→ Searches for the specific compatibility issue. Scrapes the relevant PR or discussion. Advises on the correct version bump or `--legacy-peer-deps` flag.
+→ Search for the compatibility issue → scrape the relevant PR or discussion → advise on the correct version bump or the `--legacy-peer-deps` flag.
 
-## Parameters to use
+## Tools to use
 
-### `answers`
-- **task**: The exact error message and framework context.
+### `search_create`
+- **query**: The exact error message with framework and version
+- **options.include_domains**: Focus on issue trackers, forums, or the framework's docs
 
-### `scrape_website`
-- **url_to_scrape**: The URL of the GitHub issue, forum thread, or docs page found via `answers`.
-- **output_format**: `markdown`
+### `scrape_create`
+- **url_to_scrape**: The GitHub issue, forum thread, or docs page found by the search
+- **content**: `"inline"` to read the page text
+
+### `answer_create`
+- **task**: The error and its context, when a direct answer with sources is more useful than links
 
 ## Tips
-- Always prioritize scraping GitHub issues or official framework forums when debugging.
-- Don't just paste the scraped text; translate the solution directly into a fix for the user's specific codebase.
-- If an issue is marked as "open" with no fix, tell the user and suggest the most upvoted workaround.
+- Prioritise GitHub issues and official framework forums when debugging.
+- Don't just paste the scraped text; turn the solution into a fix for the user's codebase.
+- If an issue is still open with no fix, tell the user and suggest the most upvoted workaround.

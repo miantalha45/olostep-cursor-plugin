@@ -11,9 +11,9 @@ Analyze the user's codebase, detect their stack, and write a complete, working O
 ## When to use
 
 - User says "integrate Olostep", "add Olostep to my project", "set up Olostep SDK", or "I want web scraping in my app"
-- User runs `/olostep-integrate` with or without an API key
+- User asks to integrate Olostep, with or without an API key
 - User wants to add web search, scraping, crawling, or AI answers to an existing codebase
-- User is migrating from another scraping provider (Firecrawl, Apify, Browserbase, ScrapingBee, etc.)
+- User is migrating from another scraping provider
 
 ## Instructions
 
@@ -38,12 +38,13 @@ Based on detection, pick the best pattern. **Default to the most useful pattern 
 #### Decision tree
 
 ```
-Is this a LangChain project?
+Is this a LangChain project (Python)?
   → Install `langchain-olostep`, wire tools into agent
+  (LangChain in TypeScript: install the native SDK and wrap it as tools)
 Is this a CrewAI project?
   → Install `crewai-olostep`, add tools to agents
 Is this a Mastra project?
-  → Install `@olostep/mastra`, add tools to mastra config
+  → Install `@olostep/mastra-tools`, add tools to the agent
 Is this an AI agent app (Vercel AI SDK, OpenAI function calling, etc.)?
   → Install native SDK (`olostep`), create tools that wrap Olostep endpoints
 Is this a web app with API routes (Next.js, Express, FastAPI, etc.)?
@@ -77,10 +78,8 @@ Run the appropriate install command:
 **Node.js / TypeScript:**
 ```bash
 npm install olostep
-# or for LangChain:
-npm install langchain-olostep
 # or for Mastra:
-npm install @olostep/mastra
+npm install @olostep/mastra-tools @mastra/core zod
 ```
 
 **Python:**
@@ -217,36 +216,19 @@ for await (const url of map.urls()) {
 
 ### Answers — AI-powered web search with structured output
 
-> **Note**: The `answers` namespace is not yet in the Node.js SDK (`0.1.2`). Call the REST API directly:
-
 ```ts
 // Simple question
-const response = await fetch('https://api.olostep.com/v1/answers', {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${process.env.OLOSTEP_API_KEY}`,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({ task: 'What is the pricing of Stripe?' }),
-});
-const answer = await response.json();
-console.log(answer.result); // string when no json param
+const answer = await client.answers.create({ task: 'What is the pricing of Stripe?' });
+console.log(answer.json_content); // JSON string
+console.log(answer.sources);      // ['https://...', ...]
 
-// With JSON schema for structured output
-const response2 = await fetch('https://api.olostep.com/v1/answers', {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${process.env.OLOSTEP_API_KEY}`,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    task: 'What is the latest book by J.K. Rowling?',
-    json: { book_title: '', author: '', release_date: '' },
-  }),
+// With a JSON shape for structured output
+const answer2 = await client.answers.create({
+  task: 'What is the latest book by J.K. Rowling?',
+  jsonFormat: { book_title: '', author: '', release_date: '' },
 });
-const answer2 = await response2.json();
-// answer2.result.json_content → '{"book_title":"...","author":"...","release_date":"..."}'
-// answer2.result.sources → ['https://...', ...]
+const data = JSON.parse(answer2.json_content ?? '{}');
+// data → { book_title: '...', author: '...', release_date: '...' }
 ```
 
 ### Content retrieval
@@ -460,15 +442,13 @@ result = client.scrapes.create(
 
 ### Advanced — LLM extraction
 
-The Python SDK exports a typed `LLMExtract` class for schema-based extraction:
-
+Using the typed `LLMExtract` class (schema-based):
 ```python
-from olostep import LLMExtract
+from olostep import LLMExtract, Format
 
-# With a JSON schema (typed class)
 result = client.scrapes.create(
     url_to_scrape="https://example.com/product",
-    formats=["json"],
+    formats=[Format.JSON],
     llm_extract=LLMExtract(schema={
         "title": {"type": "string"},
         "price": {"type": "number"},
@@ -476,8 +456,10 @@ result = client.scrapes.create(
     }),
 )
 print(result.json_content)
+```
 
-# With a natural language prompt (raw dict — LLMExtract class only supports schema)
+Using a prompt (via raw dict — the `prompt` field is only available via REST):
+```python
 result = client.scrapes.create(
     url_to_scrape="https://example.com/events",
     formats=["json"],
@@ -675,33 +657,36 @@ async def search(query: str):
 ```python
 from langchain_olostep import (
     scrape_website,
+    search_web,
     answer_question,
     scrape_batch,
     crawl_website,
-    map_website,
+    extract_urls,
 )
 from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_openai import ChatOpenAI
 
-tools = [scrape_website, answer_question, scrape_batch, crawl_website, map_website]
+tools = [scrape_website, search_web, answer_question, scrape_batch, crawl_website, extract_urls]
 
 llm = ChatOpenAI(model="gpt-4o")
 agent = create_tool_calling_agent(llm, tools, prompt)
 executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 ```
 
-### LangChain (TypeScript)
+### Mastra (TypeScript)
 
 ```ts
-import { OlostepScrape, OlostepAnswer, OlostepBatch, OlostepCrawl, OlostepMap } from 'langchain-olostep';
+import { Agent } from '@mastra/core/agent';
+import { createOlostepTools } from '@olostep/mastra-tools';
 
-const tools = [
-  new OlostepScrape(),
-  new OlostepAnswer(),
-  new OlostepBatch(),
-  new OlostepCrawl(),
-  new OlostepMap(),
-];
+// Reads OLOSTEP_API_KEY from the environment
+const agent = new Agent({
+  id: 'web-researcher',
+  name: 'Web researcher',
+  instructions: 'You answer questions using live web data. Search first, then scrape the best sources. Always cite URLs.',
+  model: 'openai/gpt-5-mini',
+  tools: createOlostepTools(),
+});
 ```
 
 ### CrewAI
@@ -713,7 +698,7 @@ from crewai_olostep import (
     olostep_answer_tool,
     olostep_batch_tool,
     olostep_crawl_tool,
-    olostep_map_tool,
+    olostep_sitemap_tool,
 )
 
 researcher = Agent(
@@ -824,25 +809,19 @@ print(answer)
 
 ## MCP Server integration
 
-If the user is also using Cursor, set up the MCP server config alongside the SDK integration.
+If the user also works in an AI coding agent (Claude Code, Cursor, VS Code, Codex), set up the MCP server alongside the SDK integration (see the `olostep-setup` skill).
 
-The Olostep Cursor plugin connects to the hosted MCP server (`https://mcp.olostep.com/mcp`) with OAuth: sign in from **Customize → olostep**, with no key in chat. If OAuth isn't available, use a private manual fallback: set `OLOSTEP_API_KEY` in Cursor's environment and add this to `.cursor/mcp.json`:
-```json
-{
-  "mcpServers": {
-    "olostep": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "olostep-mcp"],
-      "env": {
-        "OLOSTEP_API_KEY": "${env:OLOSTEP_API_KEY}"
-      }
-    }
-  }
-}
+Olostep's hosted MCP server is `https://use.olostep.com/mcp`. The user signs in with their Olostep account in the browser; no API key goes in the MCP config.
+
+**Claude Code**:
+```bash
+claude mcp add --transport http olostep https://use.olostep.com/mcp
 ```
+Then run `/mcp`, select **olostep** and choose **Authenticate**.
 
-MCP tools available: `scrape_website`, `get_webpage_content`, `search_web`, `answers`, `batch_scrape_urls`, `get_batch_results`, `create_crawl`, `get_crawl_results`, `create_map`, `get_website_urls`.
+**Other MCP clients**: add `https://use.olostep.com/mcp` as a remote (Streamable HTTP) server and sign in when the client asks.
+
+The server's main web tools are `scrape_create`, `search_create`, `answer_create`, `extraction_run`, `map_create`, `crawl_create`, `batch_create` and `content_retrieve`. It also has account tools for credits, usage, API keys, billing and team (`credits_balance`, `api_keys_list` and more).
 
 ---
 
@@ -851,7 +830,7 @@ MCP tools available: `scrape_website`, `get_webpage_content`, `search_web`, `ans
 After writing all code:
 
 1. Run the install command (`npm install` / `pip install`) if not already done.
-2. Run a quick test — use the Olostep MCP tools to scrape a simple URL (like `https://example.com`) to verify the API key works.
+2. Run a quick test: run the new code once against a simple URL (like `https://example.com`) to verify the API key works. The MCP server signs in separately and doesn't use this key.
 3. Show the user a summary of what was created:
    - Files created or modified
    - SDK installed
@@ -860,18 +839,17 @@ After writing all code:
 4. Suggest next steps:
    - "Try calling the Olostep scrape endpoint to test"
    - "Run your app and test the new API route / tool"
-   - "Check out `/olostep-scrape`, `/olostep-search`, and `/olostep-research` for ad-hoc web data"
+   - "Check out the `olostep-scrape`, `search`, and `research` skills for ad-hoc web data"
 
 ## Migration from other providers
 
-If the user is migrating from another scraping API:
+If the user is migrating from another scraping API, the general pattern is:
 
-| From | Migration notes |
-|------|----------------|
-| **Firecrawl** | `FirecrawlApp.scrape_url()` → `client.scrapes.create()`, `FirecrawlApp.crawl_url()` → `client.crawls.create()`, `FirecrawlApp.map_url()` → `client.maps.create()` |
-| **Apify** | Replace Actor runs with Olostep endpoints. `ApifyClient.actor().call()` → `client.scrapes.create()` or `client.batches.create()` |
-| **ScrapingBee** | Replace `ScrapingBeeClient.get()` → `client.scrapes.create()` with `waitBeforeScraping` for JS rendering |
-| **Browserbase** | Replace session-based scraping → `client.scrapes.create()` with `actions` for interaction |
+- Replace provider-specific scrape calls → `client.scrapes.create()`
+- Replace provider-specific crawl calls → `client.crawls.create()`
+- Replace provider-specific map/sitemap calls → `client.maps.create()`
+- Replace actor/session-based patterns → `client.scrapes.create()` with `actions` for interaction
+- Replace batch/parallel patterns → `client.batches.create()`
 
 ## Tips
 - For JS-heavy sites (SPAs, React apps), always use `waitBeforeScraping: 2000` or higher
@@ -888,7 +866,8 @@ If the user is migrating from another scraping API:
 - Python SDK docs: https://docs.olostep.com/sdks/python
 - API Reference: https://docs.olostep.com/api-reference/scrapes/create
 - Features overview: https://docs.olostep.com/get-started/welcome
-- MCP Server: https://github.com/olostep/olostep-mcp-server
+- MCP Server (hosted, sign in with your Olostep account): https://use.olostep.com/mcp
 - LangChain integration: https://docs.olostep.com/integrations/langchain
-- CrewAI integration: https://docs.olostep.com/integrations/crewai
+- CrewAI tools: https://pypi.org/project/crewai-olostep/
+- Mastra integration: https://docs.olostep.com/integrations/mastra
 - Parsers list: https://docs.olostep.com/features/structured-content/parsers

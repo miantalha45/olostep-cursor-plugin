@@ -43,11 +43,11 @@ def test_manifest_declares_every_mcp_variable():
 
 
 def test_mcp_uses_hosted_oauth_server():
-    """The plugin connects to the hosted server so Cursor handles OAuth sign-in."""
+    """The plugin connects to the sign-in server, so Cursor handles the Olostep sign-in."""
     server = read_json(MCP_PATH)["mcpServers"]["olostep"]
 
-    assert server == {"url": "https://mcp.olostep.com/mcp"}, (
-        "mcp.json must point at the hosted server with no API key or local command"
+    assert server == {"url": "https://use.olostep.com/mcp"}, (
+        "mcp.json must point at the sign-in server with no API key or local command"
     )
 
 

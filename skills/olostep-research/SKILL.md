@@ -5,11 +5,11 @@ description: Do thorough, cited web research to help the user make a decision. C
 
 # Olostep Research
 
-Do thorough, multi-source web research and present findings as structured, actionable intelligence. This is the skill for when the user needs to make a decision and wants real data — not opinions from stale training data.
+Do thorough, multi-source web research and present the findings as structured, actionable intelligence. This is the skill for when the user needs to make a decision and wants real data, not opinions from stale training data.
 
 ## Why this matters
 
-Developers and product teams make dozens of "which tool should we use?" and "should we build or buy?" decisions. These decisions are expensive to get wrong. This skill uses live web data to give cited, structured, current answers — not guesses from training data that may be 6+ months old.
+Developers and product teams make many "which tool should we use?" and "should we build or buy?" decisions, and they are expensive to get wrong. This skill uses live web data to give cited, structured, current answers instead of guesses from training data that may be months old.
 
 ## When to use
 
@@ -22,69 +22,70 @@ Developers and product teams make dozens of "which tool should we use?" and "sho
 
 ## Research methodology
 
-1. **Quick answer**: Use `answers` with a `json` schema for structured, cited results.
-2. **Deep dive**: Scrape the most relevant sources (`scrape_website`) for full detail.
-3. **Multi-site comparison**: Batch scrape competitors' pricing/features/docs pages.
-4. **Site-specific research**: Use `get_website_urls` to find relevant pages within a specific site.
-5. **Synthesise and recommend**: Present findings as a table, structured JSON, or clear recommendation — **always end with a recommendation**, don't just list facts.
+1. **Quick answer**: `answer_create` with a `json_schema` for a structured, cited answer.
+2. **Find sources**: `search_create` to find the pages worth reading, optionally with their content (`options.scrape_options`).
+3. **Deep dive**: `scrape_create` with `content: "inline"` on the most relevant sources.
+4. **Multi-site comparison**: `batch_create` on each option's pricing, features, or docs pages.
+5. **Site-specific research**: `map_create` with a `search_query` to find relevant pages within one site.
+6. **Synthesise and recommend**: Present findings as a table, structured JSON, or a clear recommendation. **Always end with a recommendation**; don't just list facts.
 
 ## Real developer workflows
 
 **"Help me pick a tool"**
 > "Compare Prisma, Drizzle, and Kysely for a serverless TypeScript API. Which should I use?"
-→ `answers` with `json: [{"orm": "", "pros": [], "cons": [], "serverless_fit": "", "bundle_size": "", "learning_curve": ""}]` → structured comparison → clear recommendation based on the user's serverless constraint.
+→ `answer_create` with `json_schema: {"recommended": "", "reason": "", "serverless_notes": "", "tradeoffs": []}` → scrape each project's docs for the details that matter → a clear recommendation for the user's serverless constraint.
 
 **"Competitive intelligence"**
-> "I'm building a Firecrawl alternative. What do Firecrawl, Apify, and Browserbase offer, what do they charge, and where are the gaps?"
-→ `answers` for broad overview → `batch_scrape_urls` on each competitor's pricing + features pages → detailed comparison with gap analysis → actionable insights.
+> "What do the top three tools in our category offer, what do they charge, and where are the gaps?"
+→ `search_create` to find the players → `batch_create` on each one's pricing and features pages → a detailed comparison with gap analysis.
 
 **"Build vs buy"**
-> "Should I build my own auth system or use Clerk/Auth0/Supabase Auth? What are the trade-offs for a B2B SaaS with SSO?"
-→ `answers` with schema covering cost, SSO support, migration difficulty, vendor lock-in → scrape each service's SSO docs for detail → recommendation.
+> "Should I build my own auth system or use a hosted auth provider? What are the trade-offs for a B2B SaaS with SSO?"
+→ `answer_create` with a schema covering cost, SSO support, migration difficulty and lock-in → scrape each provider's SSO docs → a recommendation.
 
 **"Is this production-ready?"**
-> "Is Bun production-ready in 2026? I want to replace Node in our API."
-→ `answers` aggregates: GitHub activity, open issues, community sentiment, production case studies → returns a structured risk assessment.
+> "Is Bun production-ready for replacing Node in our API?"
+→ `answer_create` → then scrape the release notes and open-issue pages it cites → a structured risk assessment.
 
 **"Tech stack deep dive"**
 > "What stack does Figma use for real-time collaboration? I'm building something similar."
-→ `answers` → finds relevant engineering blog posts → `scrape_website` on the blog posts → detailed technical breakdown of their architecture.
+→ `search_create` for their engineering posts → scrape the posts → a technical breakdown of the architecture.
 
 **"Market sizing"**
 > "How many developers use Tailwind CSS? I'm deciding whether to build a Tailwind component library."
-→ `answers` with `json: [{"stat": "", "value": "", "source": "", "date": ""}]` → cited data points for npm downloads, GitHub stars, survey results.
+→ `answer_create` with `json_schema: {"npm_weekly_downloads": "", "github_stars": "", "survey_usage": "", "sources": []}` → cited data points.
 
 **"Vendor evaluation"**
 > "We're choosing a vector database. Compare Pinecone, Weaviate, Qdrant, and Milvus for a RAG pipeline with 10M documents."
-→ `answers` for capabilities overview → `batch_scrape_urls` on each vendor's pricing page → synthesised comparison with our scale requirements.
+→ `answer_create` for a capabilities overview → `batch_create` on each vendor's pricing page → a comparison against the user's scale.
 
 **"Architecture research"**
-> "How do companies like Vercel and Netlify handle serverless function cold starts? What techniques should I use?"
-→ `answers` + scrape relevant engineering blog posts → extract patterns, techniques, benchmarks → summarise with code-applicable recommendations.
+> "How do serverless platforms handle function cold starts? What techniques should I use?"
+→ `search_create` with `options.scrape_options` for engineering posts → extract patterns, techniques and benchmarks → recommendations the user can apply.
 
 ## Chain with other skills
 
 - **research → scrape**: Get the quick answer, then scrape cited sources for full detail.
-- **research → batch**: Compare multiple competitors by batch scraping their key pages.
-- **research → docs-to-code**: Research which library to use, then use `/olostep-docs-to-code` to integrate it.
-- **research → crawl**: For deep technical research, crawl an entire engineering blog or docs site.
+- **research → batch**: Compare several options by batch-scraping their key pages.
+- **research → docs-to-code**: Research which library to use, then follow the `olostep-docs-to-code` skill to integrate it.
+- **research → crawl**: For deep technical research, crawl an engineering blog or docs section.
 
-## Parameters
+## Tools
 
-### Core tool: `answers`
-- **task**: Research question — be specific and include constraints (required)
-- **json**: Output schema — structure the answer so it's directly usable (strongly recommended)
+### Core: `answer_create`
+- **task**: The research question; be specific and include constraints (required)
+- **json_schema**: The shape of the answer, so it's directly usable (recommended)
 
-### Supporting tools (for deep dives)
-- `scrape_website`: Read a specific source in full
-- `batch_scrape_urls`: Compare multiple sites side-by-side (pricing, features, docs)
-- `get_website_urls`: Find specific pages within a site (e.g. competitor's pricing page)
-- `search_web`: Get structured search results when you need to discover sources first
+### Supporting (for deep dives)
+- `search_create`: Find sources on a topic, optionally with their content
+- `scrape_create`: Read one source in full (`content: "inline"`)
+- `batch_create`: Compare several sites side by side (pricing, features, docs)
+- `map_create`: Find specific pages within one site (e.g. a pricing or changelog page)
 
 ## Tips
-- **Always use a `json` schema** — structured output makes comparisons fair and useful
-- **Always end with a recommendation** — users want a decision, not just a list of facts
-- For competitive research, **scrape actual pricing/features pages** — `answers` gives good overviews but may miss fine print
-- Share citation URLs so users can verify and explore deeper
-- For "is X ready" questions, look for: GitHub commit activity, open issue count, production usage testimonials, latest release date
-- Use `country` on scrape/batch when comparing regional pricing or availability
+- **Use a `json_schema`**: structured output makes comparisons fair and useful
+- **Always end with a recommendation**: users want a decision, not just a list of facts
+- For competitive research, **scrape the actual pricing and features pages**: a researched answer gives a good overview but can miss fine print
+- Share citation URLs so users can verify and explore further
+- For "is X ready" questions, look for commit activity, open issue count, production case studies, and the latest release date
+- Use `country` on scrape or batch when comparing regional pricing or availability

@@ -5,7 +5,7 @@ description: Scrape a migration guide, changelog, or breaking changes document u
 
 # Olostep Migrate Code
 
-Take the pain out of major version upgrades. Scrape the official migration guide, understand the breaking changes, and refactor the user's codebase automatically.
+Take the pain out of major version upgrades. Scrape the official migration guide, understand the breaking changes, and refactor the user's code.
 
 ## When to use
 
@@ -15,8 +15,8 @@ Take the pain out of major version upgrades. Scrape the official migration guide
 
 ## Workflow
 
-1. Scrape the provided migration guide URL using `scrape_website` (use `output_format: markdown`).
-2. If the guide spans multiple pages, use `get_website_urls` or `create_map` to find the specific pages relevant to the user's code, and `batch_scrape_urls` to read them all.
+1. Scrape the migration guide URL with `scrape_create` (`content: "inline"`, `max_chars: 20000`).
+2. If the guide spans multiple pages, use `map_create` with a `search_query` to find the pages relevant to the user's code, then scrape each one (or `batch_create` for many, see the `olostep-batch` skill).
 3. Extract the specific "Before" and "After" patterns, breaking changes, and deprecated methods from the scraped markdown.
 4. Analyze the user's open or selected code files.
 5. Apply the necessary changes, explaining exactly what was updated based on the migration guide.
@@ -35,11 +35,11 @@ Take the pain out of major version upgrades. Scrape the official migration guide
 > "We are moving from Moment.js to date-fns. Scrape the date-fns docs and rewrite this component's date logic."
 → Scrapes the `date-fns` API reference for the equivalent functions, then swaps out all the Moment.js imports and method calls.
 
-## Parameters to use
+## Tools to use
 
-### `scrape_website`
+### `scrape_create`
 - **url_to_scrape**: URL of the migration guide or changelog
-- **output_format**: `markdown`
+- **content**: `"inline"` to read the page text (`max_chars` up to 20,000)
 - **wait_before_scraping**: `2000` (many modern docs sites are SPAs)
 
 ## Tips

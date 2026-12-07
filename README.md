@@ -41,17 +41,17 @@ All with automatic JavaScript rendering, anti-bot handling, and proxy rotation b
 
 ## Setup and authentication
 
-The plugin connects to Olostep's hosted MCP server (`https://mcp.olostep.com/mcp`) and signs in with OAuth. No API key or Node.js is needed.
+The plugin connects to Olostep's hosted MCP server (`https://use.olostep.com/mcp`) and signs in with your Olostep account. No API key or Node.js is needed.
 
-1. In Cursor, open **Customize** and select the **olostep** MCP server.
-2. Select the sign-in / connect option and log in with your Olostep account (or create a free one) in the browser window that opens.
-3. Return to Cursor. The olostep server shows as connected with its 10 tools.
+1. In Cursor, open **Settings → MCP** (or **Customize**) and find the **olostep** server.
+2. Click **Needs login** and sign in with your Olostep account (or create a free one, with 500 credits) in the browser window that opens.
+3. Return to Cursor. The olostep server shows as connected with its tools. Ask "How many Olostep credits do I have left?" to check it works.
 
-Your Olostep credentials stay in Cursor's OAuth session; nothing is stored in this repository. Never paste an API key into an agent chat.
+Your sign-in stays in Cursor's OAuth session; nothing is stored in this repository. Never paste an API key into an agent chat.
 
 ### Manual MCP setup with an API key
 
-If OAuth sign-in isn't available in your environment, run the MCP server locally with an API key instead. Get a key at [olostep.com/auth](https://olostep.com/auth), set `OLOSTEP_API_KEY` in the environment that launches Cursor, then add this private configuration to either `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+If sign-in isn't available in your environment, run Olostep's API-key MCP server locally instead. Get a key at [olostep.com/dashboard/api-keys](https://www.olostep.com/dashboard/api-keys), set `OLOSTEP_API_KEY` in the environment that launches Cursor, then add this private configuration to either `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
 
 ```json
 {
@@ -68,23 +68,25 @@ If OAuth sign-in isn't available in your environment, run the MCP server locally
 }
 ```
 
-Restart Cursor and confirm that the Olostep MCP server is enabled in **Customize**.
+Restart Cursor and confirm that the Olostep MCP server is enabled. This server has fewer tools, with different names, and no account tools; see the [MCP server docs](https://docs.olostep.com/integrations/mcp-server).
 
 ### Troubleshooting
 
-- **401 Unauthorized or "needs authentication"**: sign in again from the olostep server in **Customize**. For the manual setup, check `OLOSTEP_API_KEY` and reload Cursor; the local server only reads the key when it starts.
-- **Sign-in window doesn't open**: reload Cursor (**Developer: Reload Window**) and try again from **Customize**.
+- **"Sign in to use…" or "needs authentication"**: click **Needs login** next to olostep in Cursor's MCP settings and finish the sign-in.
+- **401 when using an API key with `use.olostep.com`**: that server accepts sign-in only. Use the manual API-key setup above.
+- **Sign-in window doesn't open**: reload Cursor (**Developer: Reload Window**) and try again.
 
 ## Available Skills
 
 | Skill | Description |
 |-------|-------------|
-| `olostep-setup` | Connect Cursor to Olostep (OAuth sign-in) |
+| `olostep-setup` | Connect Cursor to Olostep (sign in with your Olostep account) |
+| `olostep-account` | Check credits, usage, API keys, plan and team |
 | `olostep-scrape` | Extract content from a single webpage |
 | `olostep-search` | Search the web for information |
 | `olostep-crawl` | Crawl an entire website from a start URL |
 | `olostep-map` | Discover all URLs on a website |
-| `olostep-batch` | Batch scrape up to 100k URLs |
+| `olostep-batch` | Batch scrape a list of URLs (up to 100k per batch through the API) |
 | `olostep-answers` | Get AI-powered answers with citations |
 | `olostep-docs-to-code` | Build code from current API or library documentation |
 | `olostep-debug-error` | Research current errors and known fixes |
@@ -97,27 +99,29 @@ Restart Cursor and confirm that the Olostep MCP server is enabled in **Customize
 
 | Command | Description |
 |---------|-------------|
-| `/olostep-setup` | Connect Olostep via OAuth sign-in, no credentials in chat |
+| `/olostep-setup` | Connect Olostep by signing in, no credentials in chat |
 | `/olostep-scrape` | Scrape a webpage and return useful content |
 | `/olostep-search` | Search the live web for current information |
 | `/olostep-docs-to-code` | Use current documentation to write implementation-ready code |
 
 ## MCP Tools
 
-The following MCP tools are available directly in Cursor chat:
+The main tools available in Cursor chat:
 
 | Tool | Description |
 |------|-------------|
-| `create_map` | Discover all URLs on a site |
-| `create_crawl` | Autonomously crawl a website |
-| `get_crawl_results` | Check crawl status and retrieve crawl results |
-| `batch_scrape_urls` | Batch scrape up to 100k URLs |
-| `get_batch_results` | Check batch status and retrieve batch results |
-| `answers` | AI-powered answers with citations |
-| `search_web` | Search the web with structured results |
-| `scrape_website` | Extract content from a single URL |
-| `get_webpage_content` | Retrieve a webpage as markdown |
-| `get_website_urls` | Search and retrieve relevant URLs |
+| `scrape_create` | Scrape one page as markdown, HTML, text or JSON |
+| `search_create` | Search the web, optionally with each result's content |
+| `answer_create` | Answer a question from the live web, with sources |
+| `extraction_run` | Extract named fields from a page as JSON |
+| `map_create` | List the URLs on a site |
+| `crawl_create`, `crawl_get`, `crawl_pages` | Crawl a site and read its pages |
+| `batch_create`, `batch_get`, `batch_items` | Scrape a list of URLs in one background job |
+| `content_retrieve` | Read a scraped, crawled or batched page again, for free |
+| `credits_balance`, `credits_history` | Credit balance and daily usage |
+| `api_keys_list`, `api_keys_create` | Your API keys (values stay in the dashboard) |
+
+The server also has tools for monitors, research agents, billing and team.
 
 ## Usage Examples
 
@@ -125,7 +129,7 @@ The following MCP tools are available directly in Cursor chat:
 > "Scrape https://example.com and give me the main content"
 
 **Search the web:**
-> "Search for the top web scraping APIs in 2026"
+> "Search for the latest Next.js caching docs and summarize them"
 
 **Crawl a site:**
 > "Crawl https://docs.example.com up to 50 pages and summarize the content"
@@ -137,7 +141,10 @@ The following MCP tools are available directly in Cursor chat:
 > "Scrape all these 20 product URLs and extract the price and title from each"
 
 **AI Answers:**
-> "What are the pricing plans for the top 5 web scraping services? Return as JSON with name and price fields."
+> "What does the Vercel Pro plan cost per month? Return JSON with plan and price fields."
+
+**Account:**
+> "How many Olostep credits do I have left?"
 
 **Docs-to-code:**
 > "Read the current Stripe Payment Intents documentation and write a typed TypeScript helper that creates a payment intent."
@@ -150,8 +157,8 @@ The following MCP tools are available directly in Cursor chat:
 
 - [Olostep Website](https://www.olostep.com)
 - [API Documentation](https://docs.olostep.com)
-- [Get API Key](https://olostep.com/auth)
-- [MCP Server on npm](https://www.npmjs.com/package/olostep-mcp)
+- [Create an account](https://www.olostep.com/auth)
+- [MCP server docs](https://docs.olostep.com/integrations/mcp-server)
 - [Cursor MCP documentation](https://cursor.com/docs/mcp)
 
 ## License

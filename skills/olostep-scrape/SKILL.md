@@ -5,11 +5,11 @@ description: Scrape a single webpage and extract its content as clean markdown, 
 
 # Olostep Scrape
 
-Extract clean, LLM-ready content from any URL - including JavaScript-heavy SPAs, bot-protected sites, and geo-restricted pages. No Puppeteer, no proxy config, no CAPTCHA solving - Olostep handles it all.
+Extract clean, LLM-ready content from any URL, including JavaScript-heavy SPAs, bot-protected sites and geo-restricted pages. No Puppeteer, no proxy config, no CAPTCHA solving: Olostep handles it.
 
 ## Why this matters
 
-Most scraping fails on modern sites: JavaScript doesn't render, CAPTCHAs block you, content varies by country. Olostep runs a full browser with residential proxies and anti-bot bypass built in. You get the exact content a real user sees, in the format you need.
+Most scraping fails on modern sites: JavaScript doesn't render, CAPTCHAs block you, content varies by country. Olostep runs a full browser with residential proxies and anti-bot handling built in. You get the content a real user sees, in the format you need.
 
 ## When to use
 
@@ -21,18 +21,18 @@ Most scraping fails on modern sites: JavaScript doesn't render, CAPTCHAs block y
 
 ## Workflow
 
-1. Use `scrape_website` with the URL.
-2. Default to `output_format: markdown` - cleanest for AI reasoning and code generation.
-3. For JS-heavy pages (React, Next.js, Vue, Svelte apps), set `wait_before_scraping: 3000` to let the page fully render.
-4. For structured product data, use `output_format: json` with a `parser` (e.g. `@olostep/amazon-product`).
-5. For geo-targeted content, set `country` (e.g. `GB` for UK pricing, `DE` for German content).
-6. After scraping, **act on the content** - write code from it, extract fields, summarise, compare.
+1. Call `scrape_create` with `url_to_scrape`. Set `content: "inline"` to get the page text in the reply; without it the tool returns hosted links and sizes only. `max_chars` caps the text (default 4,000, up to 20,000).
+2. Keep the default `formats: ["markdown"]`: it is the cleanest for reasoning and code generation.
+3. For JS-heavy pages (React, Next.js, Vue, Svelte apps), set `wait_before_scraping: 3000` to let the page render.
+4. For structured product data, add `"json"` to `formats` with a `parser` (e.g. `{"id": "@olostep/amazon-product"}`).
+5. For geo-targeted content, set `country` (e.g. `GB` for UK pricing).
+6. After scraping, **act on the content**: write code from it, extract fields, summarise, compare.
 
 ## Real developer workflows
 
 **"Read the docs and write the integration"**
 > "Scrape https://docs.stripe.com/api/payment_intents and write me a TypeScript function to create a payment intent"
--> Scrape with `markdown` -> parse the endpoint spec -> write a typed function with error handling.
+-> Scrape as markdown with `content: "inline"` -> parse the endpoint spec -> write a typed function with error handling.
 
 **"What changed in this release?"**
 > "Scrape https://github.com/vercel/next.js/releases and tell me what breaking changes are in the latest version"
@@ -40,15 +40,15 @@ Most scraping fails on modern sites: JavaScript doesn't render, CAPTCHAs block y
 
 **"Get product data from Amazon"**
 > "Scrape this Amazon product page and extract the price, rating, and feature bullets"
--> Use `parser: "@olostep/amazon-product"` with `output_format: json` -> get clean structured data instantly.
+-> `formats: ["json"]` with `parser: {"id": "@olostep/amazon-product"}` -> clean structured data.
 
 **"See what users in the UK see"**
 > "Scrape https://example.com/pricing with country GB and tell me the UK pricing"
--> Set `country: "GB"` -> request goes through a UK residential proxy -> get the exact page UK users see.
+-> Set `country: "GB"` -> the request goes through a UK residential proxy -> the page UK users see.
 
 **"Read a JS-heavy SPA"**
 > "Scrape this React dashboard at https://app.example.com/public/stats"
--> Set `wait_before_scraping: 5000` -> Olostep's browser waits for React to hydrate -> returns the fully rendered content.
+-> Set `wait_before_scraping: 5000` -> the browser waits for React to hydrate -> the fully rendered content.
 
 **"Pull a job listing for my cover letter"**
 > "Scrape this job posting and write a cover letter paragraph highlighting the matching skills from my resume"
@@ -56,22 +56,25 @@ Most scraping fails on modern sites: JavaScript doesn't render, CAPTCHAs block y
 
 ## Chain with other skills
 
-- **scrape -> code**: Scrape docs, then write an integration (see `/olostep-docs-to-code`).
-- **map -> scrape**: Use `/olostep-map` to find the right page, then scrape it.
-- **search -> scrape**: Use `/olostep-search` to find relevant URLs, then scrape the best one for full content.
-- **scrape -> batch**: Scrape one page to confirm format, then `/olostep-batch` the rest.
+- **scrape -> code**: Scrape docs, then write an integration (see the `olostep-docs-to-code` skill).
+- **map -> scrape**: Use the `olostep-map` skill to find the right page, then scrape it.
+- **search -> scrape**: Use the `olostep-search` skill to find relevant URLs, then scrape the best one for full content.
+- **scrape -> batch**: Scrape one page to confirm the format, then use the `olostep-batch` skill for the rest.
 
 ## Parameters
 - **url_to_scrape**: URL to scrape (required)
-- **output_format**: `markdown` (default), `html`, `json`, `text`
-- **wait_before_scraping**: ms to wait for JS rendering, 0-10000 (use 3000-5000 for SPAs)
-- **country**: Country code for geo-targeted content - e.g. `US`, `GB`, `DE`, `JP`, `BR`
-- **parser**: Specialised parser for structured extraction - e.g. `@olostep/amazon-product`
+- **content**: `"inline"` to return the page text here; default `"links"` returns hosted links and sizes only
+- **max_chars**: With `content: "inline"`, the most characters of page text to return (default 4,000, up to 20,000)
+- **formats**: `markdown` (default), `html`, `text`, `json`, `raw_pdf`, `screenshot`. `json` needs a `parser` or `llm_extract`
+- **wait_before_scraping**: ms to wait for JS rendering, 0-60,000 (use 3000-5000 for SPAs)
+- **country**: Country code for geo-targeted content, e.g. `US`, `GB`, `CA`, `IT`, `JP`
+- **parser**: A parser for structured extraction, e.g. `{"id": "@olostep/amazon-product"}`
+- **llm_extract**: `{"schema": {...}}` or `{"prompt": "..."}` to pull specific fields as JSON
 
 ## Tips
-- Always **act on** the scraped content - don't just return raw markdown to the user
+- Always **act on** the scraped content; don't just return raw markdown to the user
 - For JS-heavy pages, `wait_before_scraping: 3000` is usually enough; use 5000 for very slow SPAs
-- The `country` parameter routes through residential proxies - use it for pricing, localised content, or region-locked pages
-- If you need 3+ URLs, switch to `/olostep-batch` - it's parallel and faster
-- If you need an entire site, use `/olostep-crawl` instead
-- Results include `*_hosted_url` links to a stored copy of the content. These links are public for several days, so don't show them unless the user asks; return the content inline instead
+- The `country` parameter routes through residential proxies: use it for pricing, localised content, or region-locked pages
+- Every result has a `retrieve_id`: `content_retrieve` reads the stored page again for free
+- Hosted links are public for about 7 days; share them only with the user who asked
+- If you need 3+ URLs, switch to the `olostep-batch` skill; for a whole site, use the `olostep-crawl` skill

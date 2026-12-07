@@ -9,17 +9,17 @@ Get the Olostep MCP server connected in Cursor so all Olostep skills work.
 
 ## Steps
 
-1. **Sign in**: The plugin uses Olostep's hosted MCP server (`https://mcp.olostep.com/mcp`) with OAuth. In Cursor, open **Customize**, select the **olostep** MCP server, and use its sign-in / connect option. A browser window opens where the user logs in to Olostep (or creates a free account at https://olostep.com/auth).
+1. **Sign in**: The plugin uses Olostep's hosted MCP server (`https://use.olostep.com/mcp`), which signs in with the user's Olostep account. There is no API key to copy. In Cursor, open **Settings → MCP** (or **Customize**), find the **olostep** server and click **Needs login** (or its connect option). A browser window opens where the user signs in to Olostep, or creates a free account with 500 credits, and approves the connection.
 
-2. **Confirm the connection**: Back in Cursor, the olostep server should show as connected with 10 tools.
+2. **Confirm the connection**: Back in Cursor, the olostep server shows as connected with its tools listed.
 
-3. **Verify it works**: Suggest a simple test:
+3. **Verify it works**: Call `credits_balance` and tell the user their balance. Then suggest a first task:
    - `/olostep-scrape` a URL to confirm scraping works
    - `/olostep-search` a question to confirm search works
 
 ## API-key fallback
 
-If OAuth sign-in isn't available (for example, the sign-in window is blocked), the user can run the MCP server locally with an API key. Never ask them to paste the key into chat. They should set `OLOSTEP_API_KEY` in the environment that launches Cursor, then add this to their private `.cursor/mcp.json` or `~/.cursor/mcp.json` and reload Cursor:
+If sign-in isn't possible (for example, the browser window is blocked), the user can run Olostep's API-key MCP server locally instead. Never ask them to paste the key into chat. They create a key at https://www.olostep.com/dashboard/api-keys, set `OLOSTEP_API_KEY` in the environment that launches Cursor, then add this to their private `.cursor/mcp.json` or `~/.cursor/mcp.json` and reload Cursor:
 
 ```json
 {
@@ -36,18 +36,22 @@ If OAuth sign-in isn't available (for example, the sign-in window is blocked), t
 }
 ```
 
+That server has fewer tools, with different names (for example `scrape_website`, `search_web` and `answers`), and no account tools. The Olostep skills are written for the sign-in server, so use the closest matching tool. See https://docs.olostep.com/integrations/mcp-server for its tool list.
+
 ## Troubleshooting
 
-- **"401 Unauthorized" / needs authentication**: Sign in again from the olostep server in **Customize**. For the API-key fallback, check the key at https://olostep.com/auth and reload Cursor.
-- **Sign-in window doesn't open**: Reload Cursor (**Developer: Reload Window**) and try again from **Customize**.
-- **Tools not appearing**: Open **Customize** to confirm the olostep server is listed and enabled.
+- **The server says to sign in, or tools return "Sign in to use…"**: Click **Needs login** next to olostep in Cursor's MCP settings and finish the sign-in in the browser.
+- **401 with an API key on `use.olostep.com`**: that server accepts sign-in only. Use the API-key fallback above for keys.
+- **Wrong account**: Log out of the olostep server in Cursor's MCP settings, then sign in again with the right account.
+- **Sign-in window doesn't open**: Reload Cursor (**Developer: Reload Window**) and try again.
+- **Tools not appearing**: Confirm the olostep server is listed and enabled in Cursor's MCP settings.
 - **"npx not found"** (API-key fallback only): Node.js is not installed. Install it from https://nodejs.org.
 
 ## What you get
 
-Once connected, use the matching Olostep skills or slash commands. Start with `/olostep-scrape`, `/olostep-search`, or `/olostep-docs-to-code`.
+Once connected, use the matching Olostep skills or slash commands. Start with `/olostep-scrape`, `/olostep-search`, or `/olostep-docs-to-code`. The `olostep-account` skill answers questions about credits, usage and API keys.
 
 ## Links
-- Create an account: https://olostep.com/auth
+- Create an account: https://www.olostep.com/auth
 - Documentation: https://docs.olostep.com
-- MCP server on GitHub: https://github.com/olostep/olostep-mcp-server
+- MCP server docs: https://docs.olostep.com/integrations/mcp-server
